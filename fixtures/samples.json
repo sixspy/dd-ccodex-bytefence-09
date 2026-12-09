@@ -47,5 +47,12 @@
     "kind": "stress",
     "note": "0x0004 + 0x0005 组合",
     "hex_preview": ""
+  },
+  {
+    "sample_code": "SMP-DICT-OOB-09",
+    "title": "字典引用越界·编号09",
+    "kind": "malformed",
+    "note": "切口9复现：0x0005 引用 id=9 大于字典表长（2 项，编号1/2）；当班甲路径口径：越界禁解析，正式册零增，痕迹入隔离草稿，看板不得标齐套",
+    "hex_preview": ""
   }
 ]

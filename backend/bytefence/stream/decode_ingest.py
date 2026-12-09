@@ -82,17 +82,32 @@ def append_chunk(conn, session_code: str, stream_id: str, chunk: bytes) -> dict:
     oks, rejects, tail = decode_stream(merged)
     official_ids: list[int] = []
     isolate_ids: list[int] = []
+    persisted_reasons: list[str] = []
     from backend.bytefence.codec.frame import PARTIAL_REASONS
 
     for reject in rejects:
         if reject.reason in PARTIAL_REASONS:
             continue
         _log_reject(conn, session_code, stream_id, reject.reason, reject.byte_len)
+        persisted_reasons.append(reject.reason)
         if reject.reason not in ("帧前噪声",):
             isolate_ids.append(_isolate(conn, session_code, reject.reason, chunk))
     for ok in oks:
         official_ids.extend(_write_records(conn, session_code, ok, stream_id))
     _save_buffer(conn, session_code, stream_id, tail)
+    # 实时看板遥测：越界/拒收批次必须让齐套绿闸门保持关闭（失败不得影响主链路）。
+    try:
+        from backend.bytefence.perf.telemetry import emit_event_snapshot
+
+        emit_event_snapshot(
+            conn,
+            source="ingest-chunk",
+            frames_ok=len(oks),
+            reject_reasons=persisted_reasons,
+            raw_len=len(merged),
+        )
+    except Exception:
+        pass
     return {
         "session_code": session_code,
         "stream_id": stream_id,
@@ -115,12 +130,23 @@ def preview_bytes(conn, session_code: str, raw: bytes) -> dict:
 
 def one_shot_ingest(conn, session_code: str, raw: bytes) -> dict:
     from backend.bytefence.codec.frame import DecodeReject
+    from backend.bytefence.perf.telemetry import emit_event_snapshot
 
     require_session(conn, session_code)
     parsed = decode_container(raw)
     if isinstance(parsed, DecodeReject):
         _log_reject(conn, session_code, "oneshot", parsed.reason, parsed.byte_len)
         draft_id = _isolate(conn, session_code, parsed.reason, raw)
+        try:
+            emit_event_snapshot(
+                conn,
+                source="ingest-oneshot",
+                frames_ok=0,
+                reject_reasons=[parsed.reason],
+                raw_len=len(raw),
+            )
+        except Exception:
+            pass
         return {
             "ok": False,
             "reason": parsed.reason,
@@ -128,6 +154,17 @@ def one_shot_ingest(conn, session_code: str, raw: bytes) -> dict:
             "official_ids": [],
         }
     ids = _write_records(conn, session_code, parsed, "oneshot")
+    try:
+        emit_event_snapshot(
+            conn,
+            source="ingest-oneshot",
+            frames_ok=1,
+            reject_reasons=[],
+            raw_len=len(raw),
+            tlv_count=len(parsed.nodes),
+        )
+    except Exception:
+        pass
     return {"ok": True, "official_ids": ids, "records": parsed.records, "version": parsed.version}
 
 

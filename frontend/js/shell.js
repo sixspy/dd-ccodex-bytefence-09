@@ -8,6 +8,7 @@ import { OfficialRegistry } from "./official_registry.js";
 import { IsolateDesk } from "./isolate_desk.js";
 import { StabilityBoard } from "./stability_board.js";
 import { PendingStrip } from "./pending_strip.js";
+import { CutVerdictPanel } from "./cut_verdict.js";
 
 const { createApp } = window.Vue;
 
@@ -26,6 +27,7 @@ if (!window.Vue) {
       IsolateDesk,
       StabilityBoard,
       PendingStrip,
+      CutVerdictPanel,
     },
     data() {
       return {
@@ -51,6 +53,7 @@ if (!window.Vue) {
         preview: null,
         error: "",
         pendingText: "",
+        cutVerdict: null,
         loading: false,
       };
     },
@@ -208,6 +211,11 @@ if (!window.Vue) {
         });
         this.pendingText = result.ok ? "整包已写入正式册" : `拒写：${result.reason}`;
         await this.loadSession(this.sessionCode);
+        try {
+          this.perf = await request("/api/fence/perf/snapshot", { token: this.token });
+        } catch (_err) {
+          /* 看板刷新失败不阻断 */
+        }
       },
       async fireCut(cut) {
         const path = cut.path;
@@ -219,7 +227,18 @@ if (!window.Vue) {
             body,
             token: needAuth ? this.token : undefined,
           });
-          this.pendingText = res.detail || "切口待写";
+          this.cutVerdict = res;
+          // 切口 9 等真实裁决会落隔离/拒写痕迹并更新看板，三面同刷。
+          // 注意 loadSession 开头会清空 pendingText，故文案在刷新之后再落。
+          if (cut.cut === 9 || !res.pending) {
+            await this.loadSession(this.sessionCode);
+            try {
+              this.perf = await request("/api/fence/perf/snapshot", { token: this.token });
+            } catch (_err) {
+              /* 看板刷新失败不阻断 */
+            }
+          }
+          this.pendingText = res.detail || res.message || "切口待写";
         } catch (err) {
           this.error = err.message;
         }
@@ -253,6 +272,7 @@ if (!window.Vue) {
         </header>
         <p class="error-line" v-if="error">{{ error }}</p>
         <pending-strip :text="pendingText" :cuts="cutList" />
+        <cut-verdict-panel :verdict="cutVerdict" />
         <main class="main-stage" v-show="!loading">
           <ingest-desk
             v-show="view === 'ingest'"
@@ -288,7 +308,13 @@ if (!window.Vue) {
           <stability-board v-show="view === 'stability'" :snapshot="perf" />
         </main>
         <aside class="cut-dock" v-if="cutList.length">
-          <button v-for="c in cutList" :key="c.cut" type="button" @click="fireCut(c)">
+          <button
+            v-for="c in cutList"
+            :key="c.cut"
+            type="button"
+            :class="{ 'hot-cut': c.cut === 9 }"
+            @click="fireCut(c)"
+          >
             <span class="num">{{ c.cut }}</span> {{ c.title }}
           </button>
         </aside>

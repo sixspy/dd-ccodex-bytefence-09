@@ -66,3 +66,14 @@ python -m pytest
 ## 种子
 
 `fixtures/`：≥5 样本夹具（合法 + 多种畸形）、≥2 路解码会话、正式记录、隔离草稿、半包缓冲与内存快照种子行。
+
+## 切口 9 落地：字典引用越界禁解析（bytefence-09 / SMP-DICT-OOB-09）
+
+当班口径固定为 **甲路径 · 硬阻断**（主登录 `fence01` 即「甲台值班员」，`users.bench_lane=A`，主会话 `DEC-2508A`）；不与乙路径（隔离草稿→补表→一次性入账）混用。
+
+- 复现样本 `SMP-DICT-OOB-09` 已入样本目录与冷灌种子：字典表 2 项（编号 1、2，表长 2），`0x0005` 引用编号 `9`（表外），其后尾随不得入册的空洞载荷 `REC-DICT-OOB-09-HOLLOW`。
+- 裁决入口 `POST /api/fence/codec/dict-oob/block`（`backend/bytefence/codec/dict_oob_ref.py`）：复用同一套 BF02 解析器，越界即判 `字典引用越界` 并停解析；回包带 `oob.ref_id / table_len / known_ids`，同步写 `ingest_rejects` 与 `isolated_drafts`，**`official_records` 零增**。
+- 主链路 `/ingest/oneshot`、`/ingest/chunk`、`/decode/preview` 共用该闸门；结构化越界事实经 `frame.DecodeReject.detail.issues` 透出。
+- 内存与稳定看板 `GET /api/fence/perf/snapshot` 新增 `dict_oob_total`、`last_batch_outcome`、`process_rss_kb`、`green_blockers`；越界/拒收批次的齐套绿被 `perf/telemetry.py` 绿闸强制为 `false`。SQLite 开启 `busy_timeout`/WAL，遥测计量为有界线程安全单例；360 路并发越界风暴下全部 200、正式册零增、服务进程 RSS 约 62 MB。
+- 前端：切口坞第 9 钮直接投喂 canonical 样本，新增裁决面板 `frontend/js/cut_verdict.js` 与 `frontend/css/cut_verdict.css`；Vue 运行时本地化于 `frontend/vendor/vue.global.prod.js`，离线/沙箱亦可渲染五个页面。
+- 验收：`python -m pytest tests/test_dict_oob_09.py -q`（三面契约、双路争用零双成、120 路风暴与内存线、合法字典对照）；全量 `python -m pytest` 26 项全过。

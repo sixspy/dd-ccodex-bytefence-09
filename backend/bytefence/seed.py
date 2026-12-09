@@ -60,6 +60,11 @@ def _build_sample_hex(sample_code: str) -> str:
             b"dict-bytes",
             {"record_id": "REC-DICT-01", "title": "字典引用样例", "body": "0x0005 指向 0x0004"},
         ).hex()
+    if sample_code == "SMP-DICT-OOB-09":
+        # 切口 9  canonical 越界样本：引用编号 9 > 表长 2，甲路径硬阻断。
+        from backend.bytefence.codec.dict_oob_ref import build_smp_dict_oob_09
+
+        return build_smp_dict_oob_09().hex()
     return ""
 
 
@@ -109,7 +114,8 @@ def seed_all(conn) -> None:
                 sample["title"],
                 sample["kind"],
                 sample.get("note", ""),
-                hex_preview[:240],
+                # 存完整十六进制：前端「载入样本」后可整帧投喂/预览；列表展示侧自行截断。
+                hex_preview,
             ),
         )
 

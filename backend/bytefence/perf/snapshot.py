@@ -97,7 +97,26 @@ def latest_snapshot(conn) -> dict:
     snap["official_total"] = int(rec["c"] or 0)
     snap["heap_limit_kb"] = 8192
     snap["peak_limit_kb"] = 12288
+    # 实时三面信号：字典越界累计、最近批次结局、真实进程 RSS 与齐套绿闸门。
+    from backend.bytefence.perf.telemetry import live_board_block
+
+    live = live_board_block(conn)
+    snap["live"] = live
+    snap["dict_oob_total"] = live["dict_oob_total"]
+    snap["dict_oob_rejects"] = live["dict_oob_rejects"]
+    snap["dict_oob_drafts"] = live["dict_oob_drafts"]
+    snap["last_batch_outcome"] = live["last_batch_outcome"]
+    snap["process_rss_kb"] = live["process_rss_kb"]
+    snap["rss_limit_kb"] = live["rss_limit_kb"]
+    snap["memory_ok"] = live["memory_ok"]
+    snap["green_blockers"] = live["green_blockers"]
+    snap["stored_budget_green"] = bool(snap.get("budget_green"))
+    # 齐套绿以实时闸门为准：越界/拒收批次一律不得标绿。
+    snap["budget_green"] = bool(live["live_green"])
     snap["budget"] = decode_budget_flags(snap)
+    snap["budget"]["green_blockers"] = live["green_blockers"]
+    snap["budget"]["dict_oob_total"] = live["dict_oob_total"]
+    snap["budget"]["last_batch_outcome"] = live["last_batch_outcome"]
     snap["stability"] = stability_score(
         snap["decode_heap_kb"], snap["peak_heap_kb"], snap["rejects_count"]
     )

@@ -109,13 +109,21 @@ def db_path() -> Path:
 def connect() -> sqlite3.Connection:
     path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(path, timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    # 并发投喂/争用下让写锁等待而不是立刻抛 database is locked。
+    conn.execute("PRAGMA busy_timeout = 30000")
     return conn
 
 
 def init_schema(conn: sqlite3.Connection) -> None:
+    try:
+        # WAL 提升多路并发读写；不支持的文件系统上静默回退默认日志。
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = NORMAL")
+    except sqlite3.DatabaseError:
+        pass
     conn.executescript(SCHEMA)
 
 

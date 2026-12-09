@@ -10,6 +10,10 @@ def test_fifteen_cuts_registered():
 def test_each_cut_pending(authed):
     client, headers = authed
     for mod in MODULES:
+        if mod.CUT_NO == 9:
+            # 切口 9（字典引用越界禁解析）已落地为甲路径真实拦截，
+            # 完整契约在 tests/test_dict_oob_09.py 中校验。
+            continue
         if mod.CUT_NO == 15:
             response = client.post(mod.PATH, headers=headers, json={})
         elif mod.CUT_NO == 10:

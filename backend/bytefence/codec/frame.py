@@ -60,6 +60,7 @@ class DecodeReject:
     reason: str
     byte_len: int
     at_offset: int = 0
+    detail: dict[str, Any] | None = None
 
 
 def pack_tlv(tag: int, value: bytes) -> bytes:
@@ -112,6 +113,7 @@ def _parse_tlv_sequence(
     max_depth: int,
     max_tlv: int,
     strict_crc: bool,
+    issues: list[dict[str, Any]] | None = None,
 ) -> tuple[list[TlvNode], str | None, int]:
     nodes: list[TlvNode] = []
     pos = offset
@@ -152,6 +154,7 @@ def _parse_tlv_sequence(
                 max_depth=max_depth,
                 max_tlv=max_tlv,
                 strict_crc=strict_crc,
+                issues=issues,
             )
             node.children = children
             if err:
@@ -169,6 +172,7 @@ def _parse_tlv_sequence(
                 max_depth=max_depth,
                 max_tlv=max_tlv,
                 strict_crc=strict_crc,
+                issues=issues,
             )
             node.children = children
             if err:
@@ -185,6 +189,17 @@ def _parse_tlv_sequence(
                 return nodes, "字典引用宽度不对", pos
             ref_id = struct.unpack(">H", value)[0]
             if ref_id not in dict_table:
+                if issues is not None:
+                    issues.append(
+                        {
+                            "code": "DICT_REF_OOB",
+                            "reason": "字典引用越界",
+                            "ref_id": ref_id,
+                            "table_len": len(dict_table),
+                            "known_ids": sorted(dict_table.keys()),
+                            "at_offset": pos,
+                        }
+                    )
                 return nodes, "字典引用越界", pos
             try:
                 node.resolved_text = dict_table[ref_id].decode("utf-8")
@@ -254,6 +269,7 @@ def decode_container(
     max_tlv: int = DEFAULT_MAX_TLV,
     strict_crc: bool = False,
     allow_trailing: bool = False,
+    issues: list[dict[str, Any]] | None = None,
 ) -> DecodeOk | DecodeReject:
     if len(data) < HEADER_LEN:
         return DecodeReject("数据过短", len(data))
@@ -261,6 +277,7 @@ def decode_container(
         return DecodeReject("魔数不是 BF02", 4)
     version = data[4]
     body = data[HEADER_LEN:]
+    issue_sink: list[dict[str, Any]] = issues if issues is not None else []
     nodes, err, consumed = _parse_tlv_sequence(
         body,
         0,
@@ -268,9 +285,11 @@ def decode_container(
         max_depth=max_depth,
         max_tlv=max_tlv,
         strict_crc=strict_crc,
+        issues=issue_sink,
     )
     if err:
-        return DecodeReject(err, len(data), at_offset=HEADER_LEN + consumed)
+        detail = {"issues": issue_sink} if issue_sink else None
+        return DecodeReject(err, len(data), at_offset=HEADER_LEN + consumed, detail=detail)
     if not allow_trailing and consumed < len(body):
         return DecodeReject("帧后仍有尾随字节", len(data), at_offset=HEADER_LEN + consumed)
     records: list[dict[str, Any]] = []

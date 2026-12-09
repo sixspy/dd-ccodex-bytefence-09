@@ -1,0 +1,186 @@
+/* 切口裁决面板（切口 9 字典越界 · 甲路径） */
+.cut-verdict {
+  margin: 12px 24px 0;
+  padding: 14px 18px 16px;
+  border: 1px solid var(--line, #2a3b32);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: linear-gradient(165deg, rgba(20, 30, 26, 0.92), rgba(12, 18, 15, 0.92));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.cut-verdict.is-blocked {
+  border-left-color: var(--rust, #ff8f00);
+  background: linear-gradient(165deg, rgba(46, 28, 12, 0.92), rgba(18, 14, 10, 0.94));
+}
+
+.cut-verdict.is-clean {
+  border-left-color: var(--wheat, #3ddc84);
+}
+
+.cut-verdict.is-pending {
+  border-left-color: var(--cool, #4fc3f7);
+}
+
+.cv-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cv-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--straw, #c8e6c9);
+}
+
+.cv-cut-no {
+  margin-left: 6px;
+  color: var(--mist, #81a88f);
+  font-family: "Cascadia Mono", ui-monospace, monospace;
+  font-size: 0.85em;
+}
+
+.cv-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #1a1206;
+  background: var(--rust, #ff8f00);
+}
+
+.is-clean .cv-badge {
+  color: #06140c;
+  background: var(--wheat, #3ddc84);
+}
+
+.is-pending .cv-badge {
+  color: #06121a;
+  background: var(--cool, #4fc3f7);
+}
+
+.cv-lane {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--cool, #4fc3f7);
+  border: 1px solid rgba(79, 195, 247, 0.4);
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.cv-body {
+  margin-top: 10px;
+}
+
+.cv-message {
+  margin: 0 0 10px;
+  color: var(--straw, #c8e6c9);
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.cv-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px 18px;
+  margin: 0 0 12px;
+}
+
+.cv-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+}
+
+.cv-facts dt {
+  color: var(--mist, #81a88f);
+  font-size: 0.82rem;
+}
+
+.cv-facts dd {
+  margin: 0;
+  font-size: 0.88rem;
+  text-align: right;
+}
+
+.cv-ref {
+  color: var(--rust, #ff8f00);
+  font-weight: 700;
+  font-size: 1.05rem !important;
+}
+
+.cv-stop {
+  color: var(--warn, #ffa726);
+  font-weight: 700;
+}
+
+.cv-zero {
+  color: var(--ok, #66bb6a);
+  font-weight: 700;
+}
+
+.cv-red {
+  color: #ef9a9a;
+  font-weight: 700;
+}
+
+.cv-surfaces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cv-surfaces li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--line, #2a3b32);
+}
+
+.cv-surface-label {
+  color: var(--mist, #81a88f);
+}
+
+.cv-surface-value.cv-good {
+  color: var(--ok, #66bb6a);
+  font-weight: 700;
+}
+
+.cv-surface-value.cv-ok {
+  color: var(--wheat, #3ddc84);
+}
+
+.cv-surface-value.cv-muted {
+  color: var(--straw, #c8e6c9);
+}
+
+.cut-dock button.hot-cut {
+  border-color: var(--rust, #ff8f00);
+  box-shadow: 0 0 0 1px rgba(255, 143, 0, 0.35), 0 6px 18px rgba(255, 143, 0, 0.12);
+}
+
+/* 看板上的字典越界信号行 */
+.oob-note {
+  color: #ef9a9a !important;
+  font-weight: 600;
+}
+
+.oob-note.is-clear {
+  color: var(--mist, #81a88f) !important;
+  font-weight: 400;
+}

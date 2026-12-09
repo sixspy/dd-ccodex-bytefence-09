@@ -5,10 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>畸形字节流对抗编解码台</title>
   <link rel="stylesheet" href="/css/fence.css" />
+  <link rel="stylesheet" href="/css/cut_verdict.css" />
 </head>
 <body>
   <div id="app"></div>
-  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <!-- 本地内置 Vue 运行时，保证离线/沙箱环境五个页面也能挂载渲染；
+       若本地文件缺失再回退 CDN。 -->
+  <script src="/vendor/vue.global.prod.js"></script>
+  <script>
+    if (!window.Vue) {
+      document.write('<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"><\/script>');
+    }
+  </script>
   <script type="module" src="/js/shell.js"></script>
 </body>
 </html>
